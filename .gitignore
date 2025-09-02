@@ -211,3 +211,6 @@ SQL Extracts/01.Maryland Firms Filtered.xlsx
 pkls/firms.pkl
 pkls/individuals.pkl
 SQL Extracts/MD Discovery Data.xlsx
+uszips.csv
+pkls/latlon.pkl
+LatLonSource/simplemaps_uszips_basicv1.911.zip

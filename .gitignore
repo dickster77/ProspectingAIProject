@@ -205,3 +205,9 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+SQL Extracts/03.FirmsAndStackedReps - Maryland.xlsx
+SQL Extracts/02.FirmsAndStackedReps - Maryland.xlsx
+SQL Extracts/01.Maryland Firms Filtered.xlsx
+pkls/firms.pkl
+pkls/individuals.pkl
+SQL Extracts/MD Discovery Data.xlsx

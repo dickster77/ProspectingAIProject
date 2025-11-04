@@ -5,17 +5,19 @@
 --where f.RIAFirmName like '%Bedel fin%'
 --and ff.YearMthRnk =1
 
-declare @crd as int  = 107891
+declare @crd as int  = 121534
 
 select * from [firms] where RIAFirmCRD =  @crd 
 select * from [IA_ADV_Base_A] where [1E1] =  @crd 
+select * from [IA_Schedule_D_5K3] where [Filing ID] = 1941075
 
 select c.* ,f.* from [dbo].[firms] f
 left join [dbo].[IA_ADV_Base_A] ff on RIAFirmCRD = [1E1]
 left join [dbo].[IA_Schedule_D_5K3] c on ff.FilingID = c.[Filing ID]
 where RIAFirmCRD =  @crd 
+order by YearMth desc
 
-
+select * from [dbo].[IA_ADV_Base_A] 
 --=============================================================================
 IF OBJECT_ID('tempdb.dbo.#RIAFirmCRD', 'U') IS NOT NULL
   DROP TABLE #RIAFirmCRD; 
@@ -65,7 +67,7 @@ where
 	OR [5K(3)(b)] like '%CHARLES SCHWAB%'	OR	[5K(3)(b)] like '%FIDELITY%' 	OR 	[5K(3)(b)] like '%Pershing%' 	OR 	[5K(3)(b)] like '%BNY Mellon%' 	OR 	[5K(3)(b)] like '%Ameritrade%'	OR 	[5K(3)(b)] like '%National Financial%'	OR 	[5K(3)(b)] like '%NFS%'
 )
 ,
- cte3 as -- keep only where 
+ cte3 as -- keep only where not these guys
 (
 	select Distinct RIAFirmCRD  from cte 
 	where 
@@ -107,20 +109,44 @@ select * from [dbo].[firms] f where RIAFirmCRD = 116291
 select ff.*, f.FirmWebsite,f.Number_Employees,f.Total_IAReps,f.Total_BDReps,f.TotalAccounts,f.TotalAssetsInMillions
 into #fff
 from #f ff inner join [dbo].[firms] f on ff.RIAFirmCRD = f.RIAFirmCRD
-where TotalAssetsInMillions between 100 and 10000
+where TotalAssetsInMillions between 200 and 10000
+
+Select * from  #fff  A
+left join [dbo].[latlon] B on A.Zip5 = B.Zip5
+order by A.RIAFirmName
 
 
-select #fff.* , I.firstNm + ' ' + I.lastNm as Rep  
-from #fff left join [dbo].[individuals] I on [RIAFirmCRD] = orgpk
+
+Declare @BaseLat as float 
+Declare @BaseLon as float  
+Declare @BaseZip5 as int = 21117
+SELECT @BaseLat = Latitude,@BaseLon = Longitude from [dbo].[latlon] where Zip5 = @BaseZip5
+
+;with cte as 
+(
+	Select A.* ,B.Latitude,B.Longitude
+	, cast(dbo.GeographyDistanceMiles(isnull(Latitude,0),isnull(Longitude,0), @BaseLat, @BaseLon) as int) AS DistanceMiles
+	,@BaseLat as 'BaseLatitude',@BaseLon as 'BaseLongitude'
+	from  #fff  A
+	left join [dbo].[latlon] B on A.Zip5 = B.Zip5
+--order by A.RIAFirmName
+)
+select * from cte 
+where DistanceMiles < 60
 order by RIAFirmName
 
 
+--select #fff.* , I.firstNm + ' ' + I.lastNm as Rep  
+--from #fff left join [dbo].[individuals] I on [RIAFirmCRD] = orgpk
+--order by RIAFirmName
 
 
 
 
 
 
+
+/*
 
 ----------------------------------------------------------------------------------
 select * from #RIAFirm_FilteredOnAssets
@@ -145,7 +171,7 @@ select * from [dbo].[latlon2]
 
 
 --To keep 1 row company an stach the  Reps
-/*
+
 select f.*, I.firstNm + ' ' + I.lastNm as Rep from #RIAFirm_FilteredOnAssets F
 left join [dbo].[individuals] I on [RIAFirmCRD] = orgpk
 order by RIAFirmCRD
@@ -154,19 +180,6 @@ df = pd.read_clipboard()
 df['rnk'] = df[['RIAFirmCRD','Rep']].groupby('RIAFirmCRD').rank(method='first')
 df['rnk']= df['rnk'].fillna(1)
 df.set_index('RIAFirmCRD').join(df[['RIAFirmCRD','Rep','rnk']].set_index(['RIAFirmCRD','rnk']).unstack(['rnk']).droplevel(0, axis='columns')).sort_values(by ='RIAFirmName').to_clipboard()
-
-*/
-
-
-
-
-
-
-
-
-
-
-
 
 
 
@@ -188,3 +201,20 @@ df.set_index('RIAFirmCRD').join(df[['RIAFirmCRD','Rep','rnk']].set_index(['RIAFi
 
 
 --	exec sp_spaceused 'firms'
+
+CREATE OR ALTER FUNCTION dbo.GeographyDistanceMiles
+(
+    @lat1 FLOAT, @lon1 FLOAT,
+    @lat2 FLOAT, @lon2 FLOAT
+)
+RETURNS FLOAT
+AS
+BEGIN
+    DECLARE @g1 geography = geography::Point(@lat1, @lon1, 4326);
+    DECLARE @g2 geography = geography::Point(@lat2, @lon2, 4326);
+
+    -- STDistance returns meters; divide by 1609.344 to get miles
+    RETURN @g1.STDistance(@g2) / 1609.344;
+END;
+GO
+*/
